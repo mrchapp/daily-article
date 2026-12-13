@@ -21,6 +21,10 @@ from bs4 import BeautifulSoup
 
 import config
 
+# Largest digest, in characters, that gets mailed to the list in one run.
+MAX_DIGEST_CHARS = 100000
+
+
 def redact_secrets(text):
     """Replace every configured secret in text with a marker.
 
@@ -540,7 +544,18 @@ try:
         # path, which reports it, rather than mailing an empty digest.
         raise ValueError('no sections could be built for %s %s, %s' % (month, day, year))
     final_output = '\n'.join(final_sections)
-    send = True
+    if len(final_output) > MAX_DIGEST_CHARS:
+        # A source page was probably vandalized: report it instead of
+        # mailing a huge digest to every subscriber.
+        report = ('digest for %s %s, %s is %d characters (limit %d); not sent'
+                  % (month, day, year, len(final_output), MAX_DIGEST_CHARS))
+        print(redact_secrets(report), file=sys.stderr)
+        if not DEBUG_MODE:
+            notify_wiki(report,
+                        'daily-article-l digest too large (%s %s, %s)'
+                        % (month, day, year))
+    else:
+        send = True
 
 except:  # Unnamed!
     # Inform the wiki of an issue!
