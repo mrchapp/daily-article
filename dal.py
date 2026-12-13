@@ -11,6 +11,7 @@ import http.cookiejar
 import json
 import re
 import smtplib
+import ssl
 import sys
 import textwrap
 import traceback
@@ -469,7 +470,7 @@ def build_email(email_to, email_from, email_subject, email_body):
 def send_email(email_to, email_from, email_subject, email_body):
     server = smtplib.SMTP(config.smtp_host, config.smtp_port)
     server.ehlo()
-    server.starttls()
+    server.starttls(context=ssl.create_default_context())
     server.ehlo()
     server.login(email_from, config.email_password)
     for addr in email_to:
